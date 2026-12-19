@@ -137,23 +137,32 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
 .ic-s{font-size:13px;margin-right:4px;}
 .ic.on .ic-s{color:var(--amber);}
 
-/* ——— NOW PLAYING ——— */
-.np-zone{display:flex;align-items:center;gap:14px;padding:7px 7px;border-bottom:2px solid var(--orange);flex-shrink:0;background:var(--panel);}
+/* ——— NOW PLAYING (lastfm-recently-played-readme widget) ——— */
+.np-zone{padding:7px 7px;border-bottom:2px solid var(--orange);flex-shrink:0;background:var(--panel);}
+.np-widget-frame{position:relative;display:none;width:100%;height:0;overflow:hidden;background:var(--panel);border-top:1px solid #25231d;border-bottom:1px solid #25231d;}
+.np-widget-frame.on{display:block;}
+.np-widget-img{display:none;width:100%;height:auto;}
+.np-widget-img.on{display:block;}
+.np-art-square{display:none;position:absolute;left:0;top:0;background-repeat:no-repeat;pointer-events:none;}
+.np-art-square.on{display:block;}
+.np-label-mask,.np-label-shrink{display:none;position:absolute;pointer-events:none;}
+.np-label-mask{background:var(--panel);}
+.np-label-shrink{background-repeat:no-repeat;overflow:hidden;}
+.np-label-mask.on,.np-label-shrink.on{display:block;}
+.np-eq-anim{display:none;position:absolute;justify-content:flex-start;align-items:flex-end;pointer-events:none;z-index:10000;}
+.np-eq-anim.on{display:flex;}
+.np-eq-anim span{flex:0 0 auto;width:3px;height:100%;background:var(--amber);border-radius:999px;transform-origin:bottom;animation:np-eq-bounce 900ms ease-in-out infinite alternate;}
+.np-eq-anim span:nth-child(1){animation-delay:0ms;}
+.np-eq-anim span:nth-child(2){animation-delay:300ms;}
+.np-eq-anim span:nth-child(3){animation-delay:150ms;}
+@keyframes np-eq-bounce{from{transform:scaleY(.22);}to{transform:scaleY(1);}}
+.np-fallback{display:flex;align-items:center;gap:14px;}
+.np-fallback.off{display:none;}
 .np-art-wrap{position:relative;width:88px;height:88px;flex-shrink:0;border:1px solid var(--dim);background:var(--faint);overflow:hidden;}
-.np-art-wrap img{width:100%;height:100%;object-fit:cover;display:block;}
 .np-art-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-family:'VT323',monospace;font-size:36px;color:var(--dim);}
-.np-eq{position:absolute;left:2px;bottom:2px;display:flex;align-items:flex-end;gap:1px;height:12px;opacity:0;transition:opacity .2s;}
-.np-eq.on{opacity:1;}
-.np-eq span{display:block;width:4px;background:var(--amber);animation:npbar 1s ease-in-out infinite;}
-.np-eq span:nth-child(1){animation-delay:-0.9s;}
-.np-eq span:nth-child(2){animation-delay:-0.4s;}
-.np-eq span:nth-child(3){animation-delay:-0.6s;}
-@keyframes npbar{0%,100%{height:4px;}50%{height:13px;}}
 .np-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:0;}
 .np-lbl{font-size:12px;letter-spacing:.2em;color:var(--dim);display:flex;align-items:center;gap:5px;}
 .np-lbl .npdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--dim);flex-shrink:0;}
-.np-lbl.live .npdot{background:var(--red);animation:blink 1.4s ease-in-out infinite;}
-.np-lbl.live{color:var(--amber);}
 .np-track{font-size:18px;color:var(--amber2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px;}
 .np-artist{font-size:16px;color:var(--dim);letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
 
@@ -441,16 +450,21 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
           </div>
         </div>
 
-        <div class="np-zone">
-          <div class="np-art-wrap">
-            <div class="np-art-ph" id="np-art-ph">♪</div>
-            <img id="np-art-img" style="display:none" alt="cover">
-            <div class="np-eq" id="np-eq"><span></span><span></span><span></span></div>
+        <div class="np-zone" id="np-zone">
+          <div class="np-widget-frame" id="np-widget-frame">
+            <img id="np-widget-img" class="np-widget-img" alt="Last.fm — сейчас играет">
+            <div class="np-art-square" id="np-art-square" aria-hidden="true"></div>
+            <div class="np-label-mask" id="np-label-mask" aria-hidden="true"></div>
+            <div class="np-label-shrink" id="np-label-shrink" aria-hidden="true"></div>
+            <div class="np-eq-anim" id="np-eq-anim" aria-hidden="true"><span></span><span></span><span></span></div>
           </div>
-          <div class="np-info">
-            <div class="np-lbl" id="np-lbl"><span class="npdot"></span><span id="np-lbl-text">CONNECTING...</span></div>
-            <div class="np-track" id="np-track">—</div>
-            <div class="np-artist" id="np-artist">—</div>
+          <div class="np-fallback" id="np-fallback">
+            <div class="np-art-wrap"><div class="np-art-ph">♪</div></div>
+            <div class="np-info">
+              <div class="np-lbl" id="np-lbl"><span class="npdot"></span><span id="np-lbl-text">CONNECTING...</span></div>
+              <div class="np-track">—</div>
+              <div class="np-artist">—</div>
+            </div>
           </div>
         </div>
 
@@ -835,78 +849,292 @@ try{
   applyMood('normal');
 }
 
-/* ——— LAST.FM NOW PLAYING ——— */
+/* ——— LAST.FM NOW PLAYING — виджет lastfm-recently-played-readme (JeffreyCA) ——— */
 (function(){
   const LASTFM_USER = "I_MYSORKA_I";
-  const LASTFM_KEY  = "aef2fcb60934b8da01d3e2d9f6573de3";
-  const POLL_MS = 20000;
+  const WIDGET_URL  = "https://lastfm-recently-played.jeffreyca.workers.dev/svg";
+  const POLL_MS     = 30000;
+  const TIMEOUT_MS  = 12000;
+  const TRACK_CARD_HEIGHT = 56;
+  const FALLBACK_COLOR = 'TURN ON VPN';
+  const META_SHRINK = 0.8;
 
+  const elZone    = document.getElementById('np-zone');
+  const elFrame   = document.getElementById('np-widget-frame');
+  const elImg     = document.getElementById('np-widget-img');
+  const elArt     = document.getElementById('np-art-square');
+  const elMask    = document.getElementById('np-label-mask');
+  const elShrink  = document.getElementById('np-label-shrink');
+  const elEq      = document.getElementById('np-eq-anim');
+  const elFb      = document.getElementById('np-fallback');
   const elLblText = document.getElementById('np-lbl-text');
-  const elLbl     = document.getElementById('np-lbl');
-  const elTrack   = document.getElementById('np-track');
-  const elArtist  = document.getElementById('np-artist');
-  const elArtImg  = document.getElementById('np-art-img');
-  const elArtPh   = document.getElementById('np-art-ph');
-  const elEq      = document.getElementById('np-eq');
 
-  function timeAgo(unixSec){
-    const diff = Math.floor(Date.now()/1000 - unixSec);
-    if(diff < 60) return 'JUST NOW';
-    if(diff < 3600) return Math.floor(diff/60)+'M AGO';
-    if(diff < 86400) return Math.floor(diff/3600)+'H AGO';
-    return Math.floor(diff/86400)+'D AGO';
+  let reqId = 0;
+  let timeoutId = null;
+  let lastWidth = 0;
+  let currentUrl = '';
+  let currentNaturalWidth = 0;
+
+  // карточка растягивается на всю ширину зоны, поэтому layout-ширина берётся
+  // меньше контейнера — так виджет визуально крупнее (примерно x1.56 на широких экранах)
+  function widgetWidth(){
+    const inner = Math.max(260, elZone.clientWidth - 14);
+    return Math.min(inner, 1000, Math.max(260, Math.round(inner / 1.56)));
   }
 
-  async function fetchNowPlaying(){
-    try{
-      const url = `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${encodeURIComponent(LASTFM_USER)}&api_key=${LASTFM_KEY}&format=json&limit=1`;
-      const res = await fetch(url);
-      if(!res.ok) throw new Error('bad response');
-      const data = await res.json();
-      const track = data?.recenttracks?.track?.[0];
-      if(!track){
-        elLblText.textContent = 'NO DATA';
-        elLbl.classList.remove('live');
-        return;
-      }
+  // палитра из :root (--panel, --amber2, --dim, --red, --orange)
+  function buildWidgetUrl(width){
+    const params = new URLSearchParams({
+      user: LASTFM_USER,
+      count: '1',
+      header: '0',
+      profile: 'off',
+      logo: '0',
+      time: '1',
+      art: '1',
+      radius: '0',
+      width: String(width),
+      bg_color: '0D0C08',
+      text_color: 'e34a11',
+      artist_color: '5A3D00',
+      meta_color: '5A3D00',
+      accent_color: 'e34a11',
+      loved_color: 'ad0000',
+      logo_color: 'E03D0A'
+    });
+    return WIDGET_URL + '?' + params.toString();
+  }
 
-      const isPlaying = track['@attr']?.nowplaying === 'true';
-      const title = track.name || 'UNKNOWN';
-      const artist = track.artist?.['#text'] || 'UNKNOWN';
-      const img = track.image?.find(i => i.size === 'extralarge')?.['#text']
-               || track.image?.[track.image.length-1]?.['#text'];
+  function showFallback(){
+    currentUrl = '';
+    currentNaturalWidth = 0;
+    elImg.onload = null;
+    elImg.onerror = null;
+    elImg.classList.remove('on');
+    elArt.classList.remove('on');
+    elMask.classList.remove('on');
+    elShrink.classList.remove('on');
+    elEq.classList.remove('on');
+    elFrame.classList.remove('on');
+    elFrame.style.height = '0px';
+    elFb.classList.remove('off');
+    elLblText.textContent = FALLBACK_COLOR;
+  }
 
-      elTrack.textContent = title;
-      elArtist.textContent = artist;
+  // раскладываем карточку: чуть увеличиваем по вертикали (+2px к прежнему размеру)
+  // и рисуем квадратную обложку поверх скруглённой картинки виджета
+  function layoutWidget(){    if(!currentUrl || !currentNaturalWidth) return;
+    const W = elFrame.clientWidth;
+    if(!W) return;
 
-      if(isPlaying){
-        elLbl.classList.add('live');
-        elLblText.textContent = 'NOW PLAYING';
-        elEq.classList.add('on');
-      } else {
-        elLbl.classList.remove('live');
-        const ts = track.date?.uts;
-        elLblText.textContent = ts ? 'LAST PLAYED // ' + timeAgo(parseInt(ts,10)) : 'LAST PLAYED';
-        elEq.classList.remove('on');
-      }
+    const scale = W / currentNaturalWidth;
+    const fullH = TRACK_CARD_HEIGHT * scale;
 
-      if(img){
-        elArtImg.src = img;
-        elArtImg.style.display = 'block';
-        elArtPh.style.display = 'none';
-      } else {
-        elArtImg.style.display = 'none';
-        elArtPh.style.display = 'flex';
-      }
-    } catch(e){
-      elLblText.textContent = 'TURN ON VPN';
-      elLbl.classList.remove('live');
-      elEq.classList.remove('on');
+    // высота, которая была при масштабе 1.5 / минимальной ширине 280
+    const oldNatural = Math.min(W, 1000, Math.max(280, Math.round(W / 1.5)));
+    const oldH = TRACK_CARD_HEIGHT * (W / oldNatural);
+    const visibleH = oldH + 2;
+    // 2px сверху/снизу отводим под рамку, остальное — симметричный кроп паддингов
+    const crop = Math.max(0, (fullH - visibleH + 2) / 2);
+
+    elFrame.style.height = visibleH.toFixed(2) + 'px';
+    elImg.style.marginTop = (-crop).toFixed(2) + 'px';
+
+    // обложка — большая квадратная, с отступом ~7px от краёв карточки;
+    // по ширине не меньше исходной картинки виджета, чтобы полностью её перекрыть
+    const contentH = Math.max(0, visibleH - 2);
+    const pad = 7;
+    const artSize = Math.max(0, Math.max(contentH - pad * 2, 48 * scale - pad));
+    const artLeft = pad;
+    const artTop = Math.max(0, (contentH - artSize) / 2);
+
+    // внутренние 24px обложки (32px минус скругление 4px с каждой стороны)
+    // растягиваем на весь размер обложки, чтобы углы стали прямыми
+    const z = artSize / (24 * scale);
+    elArt.style.left = artLeft.toFixed(2) + 'px';
+    elArt.style.top = artTop.toFixed(2) + 'px';
+    elArt.style.width = artSize.toFixed(2) + 'px';
+    elArt.style.height = artSize.toFixed(2) + 'px';
+    elArt.style.backgroundImage = 'url("' + currentUrl.replace(/"/g, '%22') + '")';
+    elArt.style.backgroundSize = (W * z).toFixed(2) + 'px auto';
+    elArt.style.backgroundPosition = (-20 * scale * z).toFixed(2) + 'px ' + (-16 * scale * z).toFixed(2) + 'px';
+
+    // правая метка («Scrobbling now») и эквалайзер: перекрываем оригинал
+    // фоном и рисуем уменьшенную копию метки, привязанную к правому краю
+    // и на прежнем месте по вертикали (масштаб вокруг x=rightEdge, y=28),
+    // а эквалайзер переносим вплотную к уменьшенной метке и анимируем в DOM
+    const rightEdge = currentNaturalWidth - 16;
+    const k = META_SHRINK;
+    const xMask0 = rightEdge - 102;
+    const x0 = rightEdge - 85;
+    const x1 = rightEdge + 4;
+    const y0 = 17;
+    const y1 = 37;
+    const bg = 'url("' + currentUrl.replace(/"/g, '%22') + '")';
+
+    elMask.style.left = (xMask0 * scale).toFixed(2) + 'px';
+    elMask.style.top = (y0 * scale - crop).toFixed(2) + 'px';
+    elMask.style.width = ((x1 - xMask0) * scale).toFixed(2) + 'px';
+    elMask.style.height = ((y1 - y0) * scale).toFixed(2) + 'px';
+
+    elShrink.style.left = ((rightEdge - 85 * k) * scale).toFixed(2) + 'px';
+    elShrink.style.top = (y0 * scale - crop).toFixed(2) + 'px';
+    elShrink.style.width = ((x1 - (rightEdge - 85 * k)) * scale).toFixed(2) + 'px';
+    elShrink.style.height = ((y1 - y0) * scale).toFixed(2) + 'px';
+    elShrink.style.backgroundImage = bg;
+    elShrink.style.backgroundSize = (W * k).toFixed(2) + 'px auto';
+    elShrink.style.backgroundPosition =
+      (-x0 * scale * k).toFixed(2) + 'px ' + (scale * (11 - 28 * k)).toFixed(2) + 'px';
+
+    // эквалайзер: целые пиксели по ширине полосок и зазоров, чтобы при
+    // любом масштабе/зуме полоски были одинаковыми и не «плыли»
+    const eqRight = (rightEdge - 87.41 * k) * scale;
+    const eqH = Math.max(2, Math.round(11 * k * scale));
+    const barW = Math.max(2, Math.round(3 * k * scale));
+    const barGap = Math.max(1, Math.round(2 * k * scale));
+    const eqW = barW * 3 + barGap * 2;
+
+    elEq.style.left = (eqRight - eqW).toFixed(2) + 'px';
+    elEq.style.top = Math.round((28 - 8.3 * k) * scale - crop) + 'px';
+    elEq.style.width = eqW + 'px';
+    elEq.style.height = eqH + 'px';
+    elEq.style.gap = barGap + 'px';
+    for(let i = 0; i < elEq.children.length; i++){
+      elEq.children[i].style.width = barW + 'px';
     }
   }
 
-  fetchNowPlaying();
-  setInterval(fetchNowPlaying, POLL_MS);
+  // определяем, играет ли трек сейчас: у «Scrobbling now» оранжевый текст
+  // (#e34a11), у отметки времени — коричневый (#5a3d00). Оригинальный SVG
+  // нельзя прочитать из-за CORS, поэтому берём его PNG-копию через wsrv.nl
+  // (отдаёт Access-Control-Allow-Origin: *) и смотрим правый край карточки.
+  function detectNowPlaying(url){
+    return new Promise(function(resolve){
+      let done = false;
+      const timer = setTimeout(function(){ if(!done){ done = true; resolve(false); } }, 4000);
+      const probe = new Image();
+      probe.crossOrigin = 'anonymous';
+      probe.onload = function(){
+        if(done) return;
+        try{
+          const w = probe.naturalWidth, h = probe.naturalHeight;
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d', {willReadFrequently: true});
+          ctx.drawImage(probe, 0, 0);
+          // правые 42px метки (в координатах SVG-карточки) на высоте 20..35 из 56
+          const x0 = Math.max(0, w - 54), x1 = Math.max(x0 + 1, w - 12);
+          const y0 = Math.floor(h * 20 / 56), y1 = Math.floor(h * 35 / 56);
+          const data = ctx.getImageData(x0, y0, x1 - x0, Math.max(1, y1 - y0)).data;
+          let orange = 0;
+          for(let i = 0; i < data.length; i += 4){
+            const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+            if(a > 80 && r > 110 && r > g * 1.6 && g > b) orange++;
+          }
+          done = true;
+          clearTimeout(timer);
+          resolve(orange >= 6);
+        }catch(e){
+          done = true;
+          clearTimeout(timer);
+          resolve(false);
+        }
+      };
+      probe.onerror = function(){
+        if(done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(false);
+      };
+      probe.src = 'https://wsrv.nl/?url=' + encodeURIComponent(url);
+    });
+  }
+
+  function showWidget(url, width, nowPlaying){
+    currentUrl = url;
+    currentNaturalWidth = width;
+
+    function onReady(){
+      elImg.onload = null;
+      elImg.onerror = null;
+      elFrame.classList.add('on');
+      elImg.classList.add('on');
+      elArt.classList.add('on');
+      elMask.classList.toggle('on', !!nowPlaying);
+      elShrink.classList.toggle('on', !!nowPlaying);
+      elEq.classList.toggle('on', !!nowPlaying);
+      elFb.classList.add('off');
+      layoutWidget();
+    }
+
+    elImg.onload = onReady;
+    elImg.onerror = function(){
+      elImg.onload = null;
+      elImg.onerror = null;
+      showFallback();
+    };
+    elImg.src = url;
+    if(elImg.complete && elImg.naturalWidth > 0) onReady();
+  }
+
+  function loadWidget(){
+    const width = widgetWidth();
+    lastWidth = width;
+    // уникальный параметр обходит и браузерный кэш, и edge-кэш воркера
+    // (max-age=60, stale-while-revalidate=300), иначе карточка «зависает»
+    const url = buildWidgetUrl(width) + '&_=' + Date.now();
+    const id = ++reqId;
+
+    if(timeoutId){ clearTimeout(timeoutId); timeoutId = null; }
+
+    // грузим через отдельный Image, чтобы не мигал текущий виджет при обновлении
+    const probe = new Image();
+    const statePromise = detectNowPlaying(url);
+    let settled = false;
+
+    function finish(ok, naturalWidth, nowPlaying){
+      if(settled || id !== reqId) return;
+      settled = true;
+      if(timeoutId){ clearTimeout(timeoutId); timeoutId = null; }
+
+      if(ok){
+        showWidget(url, naturalWidth || width, nowPlaying);
+      } else {
+        showFallback();
+      }
+    }
+
+    probe.onload = function(){
+      // карточка с одним треком имеет высоту 56px; error-карточка воркера — 76px
+      const ok = probe.naturalWidth > 0 &&
+                 Math.abs(probe.naturalHeight - TRACK_CARD_HEIGHT) <= 8;
+      if(!ok){ finish(false); return; }
+      statePromise.then(function(nowPlaying){
+        finish(true, probe.naturalWidth, nowPlaying);
+      });
+    };
+    probe.onerror = function(){ finish(false); };
+
+    timeoutId = setTimeout(function(){ finish(false); }, TIMEOUT_MS);
+    probe.src = url;
+  }
+
+  loadWidget();
+  setInterval(loadWidget, POLL_MS);
+
+  // вернулись на вкладку — сразу обновляем, не дожидаясь следующего тика
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden) loadWidget();
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      if(widgetWidth() !== lastWidth) loadWidget();
+      else if(currentUrl) layoutWidget();
+    }, 250);
+  });
 })();
 </script>
 </body>
